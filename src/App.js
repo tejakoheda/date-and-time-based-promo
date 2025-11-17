@@ -1,21 +1,32 @@
 import React, { useState } from "react";
 
-function MinAmountPromo() {
+/**
+ * Date & Time validity example.
+ * Uses input type="datetime-local" in an example promo.
+ */
+function DateTimeValidityPromo() {
   const [cart, setCart] = useState("");
-  const [promoInput, setPromoInput] = useState("");
+  const [enteredCode, setEnteredCode] = useState("");
   const [msg, setMsg] = useState("");
 
-  // A simple promo condition
+  // Example promo with explicit start+end date-times (ISO-ish strings)
+  // In real app these come from backend (ISO 8601), e.g. "2025-11-20T09:00"
   const promo = {
-    code: "SAVE50",
-    minAmount: 200,   // must have cart ≥ 200
-    discount: 50,
-    active: true
+    code: "TIMESAVE",
+    type: "percent",
+    value: 100,
+    active: true,
+    // start and end in local datetime-local compatible format (no timezone)
+    start: "2025-11-17T09:00", // promo starts at 9:00 on 20 Nov 2025 (local)
+    end:   "2025-11-20T18:30", // promo ends at 18:30 on 20 Nov 2025 (local)
   };
 
   const applyPromo = () => {
-    if (promoInput !== promo.code) {
-      setMsg("❌ Invalid promo code!");
+    setMsg("");
+
+    // 1) Check code
+    if (enteredCode !== promo.code) {
+      setMsg("❌ Invalid promo code");
       return;
     }
 
@@ -24,39 +35,73 @@ function MinAmountPromo() {
       return;
     }
 
-    if (Number(cart) < promo.minAmount) {
-      setMsg(`❌ Minimum order ₹${promo.minAmount} required.`);
+    // 2) Parse start/end into Date objects.
+    //    Input strings like "2025-11-20T09:00" are parsed by `new Date(...)`
+    //    as local time in most browsers.
+    const now = new Date();
+    const start = new Date(promo.start);
+    const end = new Date(promo.end);
+
+    // 3) Compare times (inclusive start, inclusive end)
+    if (now < start) {
+      setMsg(`❌ Promo not started. Starts at ${start.toLocaleString()}`);
+      return;
+    }
+    if (now > end) {
+      setMsg(`❌ Promo expired at ${end.toLocaleString()}`);
       return;
     }
 
-    setMsg(`✔ Promo applied! You saved ₹${promo.discount}`);
+    // 4) Optionally check cart amount (example)
+    if (Number(cart) < 100) {
+      setMsg("❌ Minimum cart ₹100 required for this promo");
+      return;
+    }
+
+    // 5) Calculate discount and show success
+    const discount = promo.type === "percent"
+      ? (promo.value /  Number(cart)) *100
+      : promo.value;
+
+    setMsg(`✔️ Promo applied! You saved ₹${discount}`);
   };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h3>🟦 Minimum Amount Condition</h3>
+    <div style={{ padding: 20, fontFamily: "Arial" }}>
+      <h3>🕒 Date & Time Validity Promo</h3>
 
-      <input
-        type="number"
-        placeholder="Cart Amount"
-        value={cart}
-        onChange={(e) => setCart(e.target.value)}
-      />
+      <div style={{ marginBottom: 8 }}>
+        <label>Cart Amount: </label>
+        <input
+          type="number"
+          placeholder="e.g. 250"
+          value={cart}
+          onChange={(e) => setCart(e.target.value)}
+        />
+      </div>
 
-      <input
-        placeholder="Promo Code"
-        value={promoInput}
-        style={{ marginLeft: 10 }}
-        onChange={(e) => setPromoInput(e.target.value)}
-      />
+      <div style={{ marginBottom: 8 }}>
+        <label>Promo Code: </label>
+        <input
+          placeholder="Enter code"
+          value={enteredCode}
+          onChange={(e) => setEnteredCode(e.target.value)}
+        />
+      </div>
 
-      <button onClick={applyPromo} style={{ marginLeft: 10 }}>
-        Apply
-      </button>
+      <div style={{ marginBottom: 8 }}>
+        <small>
+          Promo <strong>{promo.code}</strong> valid from{" "}
+          {new Date(promo.start).toLocaleString()} to{" "}
+          {new Date(promo.end).toLocaleString()}
+        </small>
+      </div>
 
-      <p style={{ marginTop: 10 }}>{msg}</p>
+      <button onClick={applyPromo}>Apply Promo</button>
+
+      <div style={{ marginTop: 12 }}>{msg}</div>
     </div>
   );
 }
 
-export default MinAmountPromo;
+export default DateTimeValidityPromo;
